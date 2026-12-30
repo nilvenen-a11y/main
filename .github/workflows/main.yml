@@ -28,30 +28,25 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract project
-        run: |
-          unzip -o memecoin-ai-signal-pro-fixed.zip -d source
-
-      - name: Find Android project
+      - name: Find project
         id: project
         run: |
-          FILE=$(find source -name settings.gradle.kts -print -quit)
+          FILE=$(find . -name settings.gradle.kts -not -path '*/.gradle/*' -print -quit)
           if [ -z "$FILE" ]; then
-            echo "Gradle project not found"
+            echo "ERROR: settings.gradle.kts not found"
+            find . -maxdepth 3 -type f
             exit 1
           fi
           DIR=$(dirname "$FILE")
           echo "dir=$DIR" >> "$GITHUB_OUTPUT"
-          echo "Found: $DIR"
 
       - name: Build APK
+        run: gradle --no-daemon --stacktrace :android:app:assembleDebug
         working-directory: ${{ steps.project.outputs.dir }}
-        run: gradle --no-daemon :android:app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: memecoin-ai-signal-pro-APK
-          path: source/memecoin-ai-signal-pro/android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.project.outputs.dir }}/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
